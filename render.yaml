@@ -10,7 +10,7 @@ services:
     envVars:
       - key: DATABASE_URL
         fromDatabase:
-          name: ecole-aboukacem-db
+          name: ecole-saas-db
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
@@ -24,8 +24,4 @@ services:
     buildCommand: npm install && npm run build
     staticPublishPath: dist
 
-databases:
-  - name: ecole-aboukacem-db
-    plan: free
-    databaseName: ecole_saas
-    user: ecole_saas_user
+
