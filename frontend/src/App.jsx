@@ -51,17 +51,75 @@ function Dashboard({user}){
 }
 function Quick({to,icon:Icon,label,desc}){return <NavLink to={to} className="quick-item"><span className="quick-icon"><Icon size={18}/></span><span><b>{label}</b><small>{desc}</small></span><ChevronRight size={16}/></NavLink>}
 const config={
- students:{title:'Gestion des élèves',sub:'Centralisez les dossiers, inscriptions et affectations.',icon:Users,endpoint:'/students',columns:[['firstName','Prénom'],['lastName','Nom'],['admissionYear','Année d’entrée'],['status','Statut']],fields:[['firstName','Prénom'],['lastName','Nom'],['admissionYear','Année d’entrée'],['classId','Identifiant de classe'],['status','Statut']]},
+ students:{
+  title:'Gestion des élèves',
+  sub:'Centralisez les dossiers, inscriptions et affectations.',
+  icon:Users,
+  endpoint:'/students',
+  columns:[
+    ['firstName','Prénom'],
+    ['lastName','Nom'],
+    ['classId','Classe'],
+    ['admissionYear','Année d’entrée'],
+    ['status','Statut']
+  ],
+  fields:[
+    ['firstName','Prénom'],
+    ['lastName','Nom'],
+    ['admissionYear','Année d’entrée'],
+    ['classId','Classe'],
+    ['status','Statut']
+  ]
+},
  classes:{title:'Classes & niveaux',sub:'Organisez les niveaux, sections et capacités.',icon:School,endpoint:'/classes',columns:[['name','Classe'],['level','Niveau'],['section','Section'],['capacity','Capacité']],fields:[['name','Nom de la classe'],['level','Niveau'],['section','Section'],['capacity','Capacité'],['academicYear','Année scolaire']]},
  subjects:{title:'Matières',sub:'Gérez les disciplines et leurs coefficients.',icon:BookOpen,endpoint:'/subjects',columns:[['name','Matière'],['coefficient','Coefficient'],['level','Niveau'],['academicYear','Année scolaire']],fields:[['name','Nom'],['coefficient','Coefficient'],['level','Niveau'],['academicYear','Année scolaire']]},
  grades:{title:'Notes & évaluations',sub:'Saisissez les évaluations et suivez les résultats.',icon:BookOpen,endpoint:'/grades',columns:[['studentId','Élève (ID)'],['subjectId','Matière (ID)'],['assessment','Évaluation'],['score','Note'],['term','Trimestre']],fields:[['studentId','Identifiant élève'],['subjectId','Identifiant matière'],['assessment','Évaluation'],['score','Note obtenue'],['maxScore','Barème'],['term','Trimestre'],['academicYear','Année scolaire']]},
  attendance:{title:'Présences & absences',sub:'Enregistrez les présences et les justificatifs.',icon:CalendarDays,endpoint:'/attendance',columns:[['studentId','Élève (ID)'],['date','Date'],['status','Statut'],['justification','Justificatif']],fields:[['studentId','Identifiant élève'],['date','Date'],['status','Statut (PRESENT/ABSENT/LATE/EXCUSED)'],['justification','Justification']]},
- teachers:{title:'Enseignants',sub:'Suivez les équipes pédagogiques et leurs spécialités.',icon:GraduationCap,endpoint:'/teachers',columns:[['fullName','Enseignant'],['email','E-mail'],['specialty','Spécialité'],['hireDate','Date de recrutement']],fields:[['fullName','Nom complet'],['email','E-mail professionnel'],['password','Mot de passe initial'],['specialty','Spécialité'],['hireDate','Date de recrutement']]},
+ teachers:{
+  title:'Enseignants',
+  sub:'Suivez les équipes pédagogiques et leurs spécialités.',
+  icon:GraduationCap,
+  endpoint:'/teachers',
+  columns:[
+    ['fullName','Enseignant'],
+    ['email','E-mail'],
+    ['specialty','Spécialité'],
+    ['hireDate','Date de recrutement']
+  ],
+  fields:[
+    ['fullName','Nom complet'],
+    ['email','E-mail professionnel'],
+    ['password','Mot de passe initial'],
+    ['specialty','Spécialité'],
+    ['hireDate','Date de recrutement']
+  ]
+},
  rooms:{title:'Gestion des salles',sub:'Répertoriez les salles et leur capacité.',icon:DoorOpen,endpoint:'/rooms',columns:[['name','Salle'],['capacity','Capacité'],['isAvailable','Disponibilité']],fields:[['name','Nom'],['capacity','Capacité'],['isAvailable','Disponible (true/false)']]},
  payments:{title:'Gestion financière',sub:'Suivez les règlements et les opérations financières.',icon:Wallet,endpoint:'/payments',columns:[['amount','Montant (TND)'],['method','Mode'],['status','Statut'],['academicYear','Année']],fields:[['studentId','Identifiant élève'],['amount','Montant'],['method','Mode (CASH/BANK_TRANSFER/MOBILE_MONEY)'],['status','Statut (PAID/PARTIAL/UNPAID)'],['academicYear','Année scolaire']]},
  homework:{title:'Devoirs & travaux',sub:'Publiez les devoirs et suivez les remises.',icon:BookMarked,endpoint:'/homework',columns:[['title','Titre'],['dueDate','Date limite']],fields:[['title','Titre'],['description','Description'],['classId','Identifiant classe'],['subjectId','Identifiant matière'],['dueDate','Date limite']]},
  announcements:{title:'Annonces',sub:'Diffusez les informations importantes aux familles et aux équipes.',icon:Bell,endpoint:'/announcements',columns:[['title','Titre'],['audience','Audience'],['publishedAt','Date de publication']],fields:[['title','Titre'],['body','Contenu'],['audience','Audience (ALL/PARENTS/TEACHERS/STUDENTS)']]},
- timetable:{title:'Emploi du temps',sub:'Planifiez les cours et organisez les créneaux.',icon:CalendarDays,endpoint:'/timetable',columns:[['subjectName','Matière'],['dayOfWeek','Jour (0–6)'],['startTime','Début'],['endTime','Fin']],fields:[['classId','Identifiant classe'],['subjectName','Matière'],['dayOfWeek','Jour (0–6)'],['startTime','Heure début'],['endTime','Heure fin'],['academicYear','Année scolaire']]}
+ timetable:{
+  title:'Emploi du temps',
+  sub:'Planifiez les cours et organisez les créneaux.',
+  icon:CalendarDays,
+  endpoint:'/timetable',
+  columns:[
+    ['subjectName','Matière'],
+    ['dayOfWeek','Jour'],
+    ['startTime','Début'],
+    ['endTime','Fin']
+  ],
+  fields:[
+    ['classId','Classe'],
+    ['teacherId','Enseignant'],
+    ['roomId','Salle'],
+    ['subjectName','Matière'],
+    ['dayOfWeek','Jour'],
+    ['startTime','Heure début'],
+    ['endTime','Heure fin'],
+    ['academicYear','Année scolaire']
+  ]
+},
 };
 function ModulePage({moduleKey,user}){
  if(moduleKey==='bi')return <BI/>;
@@ -76,247 +134,345 @@ function ModulePage({moduleKey,user}){
 }
 
 
+
 function CrudPage({cfg,user}){
- const [items,setItems]=useState([]);
- const [loading,setLoading]=useState(true);
- const [error,setError]=useState('');
- const [modal,setModal]=useState(false);
- const [editing,setEditing]=useState(null);
- const [form,setForm]=useState({});
+  const [items,setItems]=useState([]);
+  const [classes,setClasses]=useState([]);
+  const [subjects,setSubjects]=useState([]);
+  const [teachers,setTeachers]=useState([]);
+  const [rooms,setRooms]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  const [modal,setModal]=useState(false);
+  const [editing,setEditing]=useState(null);
+  const [form,setForm]=useState({});
+  const [search,setSearch]=useState('');
 
- const today = new Date();
- const todayLocal = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const today = new Date();
+  const todayLocal = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
 
- const load=()=>{
-  setLoading(true);
-  api(cfg.endpoint)
-   .then(setItems)
-   .catch(e=>setError(e.message))
-   .finally(()=>setLoading(false));
- };
+  const load=()=>{
+    setLoading(true);
+    api(cfg.endpoint)
+      .then(setItems)
+      .catch(e=>setError(e.message))
+      .finally(()=>setLoading(false));
+  };
 
- useEffect(()=>{
-  load();
- },[cfg.endpoint]);
-
- const save=async e=>{
-  e.preventDefault();
-  setError('');
-
-  // Validate teacher recruitment date
-  if(cfg.endpoint==='/teachers' && form.hireDate){
-   if(
-    form.hireDate<'2000-01-01' ||
-    form.hireDate>todayLocal
-   ){
-    setError('La date de recrutement doit être comprise entre le 01/01/2000 et aujourd’hui.');
-    return;
-   }
-  }
-
-  // Validate student enrollment date
-  if (cfg.endpoint === '/students' && form.admissionYear) {
-  if (
-    form.admissionYear < '2020-01-01' ||
-    form.admissionYear > todayLocal
-  ) {
-    setError('La date d’inscription doit être comprise entre le 01/01/2020 et aujourd’hui.');
-    return;
-  }
+  useEffect(()=>{
+    load();
+    if(cfg.endpoint==='/students'){
+  api('/classes')
+    .then(setClasses)
+    .catch(e=>setError(e.message));
 }
 
-  try{
-   const url=editing
-    ?`${cfg.endpoint}/${editing.id}`
-    :cfg.endpoint;
+if(cfg.endpoint==='/teachers'){
+  api('/subjects')
+    .then(setSubjects)
+    .catch(e=>setError(e.message));
+}
+if(cfg.endpoint==='/timetable'){
+  api('/classes').then(setClasses).catch(e=>setError(e.message));
+  api('/teachers').then(setTeachers).catch(e=>setError(e.message));
+  api('/subjects').then(setSubjects).catch(e=>setError(e.message));
+  api('/rooms').then(setRooms).catch(e=>setError(e.message));
+}
+  },[cfg.endpoint]);
 
-   await api(url,{
-    method:editing?'PATCH':'POST',
-    body:JSON.stringify(form)
-   });
+  const getClassName=(id)=>{
+    const found=classes.find(c=>c.id===id);
+    return found ? `${found.name}${found.section ? ' - '+found.section : ''}` : '—';
+  };
 
-   setModal(false);
-   setForm({});
-   setEditing(null);
-   load();
-  }catch(e){
-   setError(e.message);
-  }
- };
+  const filteredItems=items.filter(item=>{
+    const values=cfg.columns.map(([key])=>{
+      if(key==='classId' && cfg.endpoint==='/students'){
+        return getClassName(item[key]);
+      }
+      return item[key]??'';
+    });
+    return values.join(' ').toLowerCase().includes(search.toLowerCase());
+  });
 
- const remove=async id=>{
-  if(!confirm('Confirmer la suppression de cet élément ?'))return;
+  const save=async e=>{
+    e.preventDefault();
+    setError('');
 
-  try{
-   await api(`${cfg.endpoint}/${id}`,{method:'DELETE'});
-   load();
-  }catch(e){
-   setError(e.message);
-  }
- };
+    if(cfg.endpoint==='/teachers' && form.hireDate){
+      if(form.hireDate<'2000-01-01' || form.hireDate>todayLocal){
+        setError('La date de recrutement doit être comprise entre le 01/01/2000 et aujourd’hui.');
+        return;
+      }
+    }
 
- const openEdit=item=>{
-  setEditing(item);
-  setForm(
-   Object.fromEntries(
-    cfg.fields.map(([k])=>[k,item[k]??''])
-   )
-  );
-  setModal(true);
- };
+    if(cfg.endpoint==='/students' && form.admissionYear){
+      if(form.admissionYear<'2020-01-01' || form.admissionYear>todayLocal){
+        setError('La date d’inscription doit être comprise entre le 01/01/2020 et aujourd’hui.');
+        return;
+      }
+    }
 
- return <>
-  <PageHeader
-   title={cfg.title}
-   subtitle={cfg.sub}
-   action={
-    <button
-     className="primary"
-     onClick={()=>{
-      setEditing(null);
+    try{
+      const payload={...form};
+      if(cfg.endpoint==='/students' && !payload.classId){
+        payload.classId=null;
+      }
+
+      const url=editing
+        ?`${cfg.endpoint}/${editing.id}`
+        :cfg.endpoint;
+
+      await api(url,{
+        method:editing?'PATCH':'POST',
+        body:JSON.stringify(payload)
+      });
+
+      setModal(false);
       setForm({});
-      setError('');
-      setModal(true);
-     }}
-    >
-     <Plus size={17}/> Ajouter
-    </button>
-   }
-  />
+      setEditing(null);
+      load();
+    }catch(e){
+      setError(e.message);
+    }
+  };
 
-  <div className="toolbar">
-   <div className="search-box">
-    <Search size={17}/>
-    <input placeholder="Rechercher dans la liste…"/>
-   </div>
-   <span className="count-label">{items.length} élément(s)</span>
-  </div>
+  const remove=async id=>{
+    if(!confirm('Confirmer la suppression de cet élément ?'))return;
+    try{
+      await api(`${cfg.endpoint}/${id}`,{method:'DELETE'});
+      load();
+    }catch(e){
+      setError(e.message);
+    }
+  };
 
-  {error&&<div className="error-msg">{error}</div>}
+  const openEdit=item=>{
+    setEditing(item);
+    setForm(Object.fromEntries(
+      cfg.fields.map(([k])=>[k,item[k]??''])
+    ));
+    setError('');
+    setModal(true);
+  };
 
-  <div className="panel table-panel">
-   {loading?
-    <div className="empty-state">Chargement des données…</div>
-    :
-    items.length===0?
-    <div className="empty-state">
-     <cfg.icon size={34}/>
-     <b>Aucun élément pour le moment</b>
-     <span>Commencez par ajouter votre premier élément.</span>
-     <button
-      className="primary"
-      onClick={()=>{
-       setEditing(null);
-       setForm({});
-       setError('');
-       setModal(true);
-      }}
-     >
-      <Plus size={16}/> Ajouter
-     </button>
+  const openAdd=()=>{
+    setEditing(null);
+    setForm({});
+    setError('');
+    setModal(true);
+  };
+
+  return <>
+    <PageHeader
+      title={cfg.title}
+      subtitle={cfg.sub}
+      action={
+        <button className="primary" onClick={openAdd}>
+          <Plus size={17}/> Ajouter
+        </button>
+      }
+    />
+
+    <div className="toolbar">
+      <div className="search-box">
+        <Search size={17}/>
+        <input
+          placeholder="Rechercher dans la liste…"
+          value={search}
+          onChange={e=>setSearch(e.target.value)}
+        />
+      </div>
+      <span className="count-label">
+        {filteredItems.length} / {items.length} élément(s)
+      </span>
     </div>
-    :
-    <div className="table-scroll">
-     <table>
-      <thead>
-       <tr>
-        {cfg.columns.map(c=><th key={c[0]}>{c[1]}</th>)}
-        <th>Actions</th>
-       </tr>
-      </thead>
-      <tbody>
-       {items.map(item=>
-        <tr key={item.id}>
-         {cfg.columns.map(([key])=>
-          <td key={key}>
-           {typeof item[key]==='boolean'
-            ?(item[key]?'Disponible':'Indisponible')
-            :item[key]??'—'}
-          </td>
-         )}
-         <td>
-          <div className="row-actions">
-           <button title="Modifier" onClick={()=>openEdit(item)}>
-            <Edit size={16}/>
-           </button>
-           <button title="Supprimer" onClick={()=>remove(item.id)}>
-            <Trash2 size={16}/>
-           </button>
+
+    {error&&<div className="error-msg">{error}</div>}
+
+    <div className="panel table-panel">
+      {loading?
+        <div className="empty-state">Chargement des données…</div>
+      :
+        items.length===0?
+          <div className="empty-state">
+            <cfg.icon size={34}/>
+            <b>Aucun élément pour le moment</b>
+            <span>Commencez par ajouter votre premier élément.</span>
+            <button className="primary" onClick={openAdd}>
+              <Plus size={16}/> Ajouter
+            </button>
           </div>
-         </td>
-        </tr>
-       )}
-      </tbody>
-     </table>
+        :
+          filteredItems.length===0?
+            <div className="empty-state">
+              Aucun résultat ne correspond à votre recherche.
+            </div>
+          :
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {cfg.columns.map(c=><th key={c[0]}>{c[1]}</th>)}
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.map(item=>
+                    <tr key={item.id}>
+                      {cfg.columns.map(([key])=>
+                        <td key={key}>
+                          {key==='classId' && cfg.endpoint==='/students'
+                            ?getClassName(item[key])
+                            :typeof item[key]==='boolean'
+                              ?(item[key]?'Disponible':'Indisponible')
+                              :item[key]??'—'}
+                        </td>
+                      )}
+                      <td>
+                        <div className="row-actions">
+                          <button title="Modifier" onClick={()=>openEdit(item)}>
+                            <Edit size={16}/>
+                          </button>
+                          <button title="Supprimer" onClick={()=>remove(item.id)}>
+                            <Trash2 size={16}/>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+      }
     </div>
-   }
-  </div>
 
-  {modal&&
-   <div className="modal-backdrop" onClick={()=>setModal(false)}>
-    <div className="modal" onClick={e=>e.stopPropagation()}>
-     <div className="modal-head">
-      <div>
-       <span className="eyebrow">FORMULAIRE</span>
-       <h3>{editing?'Modifier':'Ajouter'} — {cfg.title}</h3>
-      </div>
-      <button className="icon-btn" onClick={()=>setModal(false)}>
-       <X/>
-      </button>
-     </div>
+    {modal&&
+      <div className="modal-backdrop" onClick={()=>setModal(false)}>
+        <div className="modal" onClick={e=>e.stopPropagation()}>
+          <div className="modal-head">
+            <div>
+              <span className="eyebrow">FORMULAIRE</span>
+              <h3>{editing?'Modifier':'Ajouter'} — {cfg.title}</h3>
+            </div>
+            <button className="icon-btn" onClick={()=>setModal(false)}>
+              <X/>
+            </button>
+          </div>
 
-     <form onSubmit={save}>
-      <div className="form-grid">
-       {cfg.fields.map(([key,label])=>
-        <label key={key}>
-         {label}
-         <input
-          value={form[key]??''}
-          onChange={e=>setForm({...form,[key]:e.target.value})}
-          type={
-           key==='email'?'email':
-           key==='password'?'password':
-           key==='admissionYear'?'date':
-           key.toLowerCase().includes('date')?'date':
-           'text'
-          }
-          min={
-  key === 'hireDate' ? '2000-01-01' :
-  key === 'admissionYear' ? '2020-01-01' :
-  undefined
-}
-max={
-  key === 'hireDate' || key === 'admissionYear'
-    ? todayLocal
-    : undefined
-}
-required={
-  ['name','firstName','lastName','title','amount','level','academicYear','subjectName','admissionYear'].includes(key) ||
-  (key === 'password' && !editing)
-}
-         />
-        </label>
-       )}
-      </div>
+          <form onSubmit={save}>
+            <div className="form-grid">
+              {cfg.fields.map(([key,label])=>
+                <label key={key}>
+                  {label}
 
-      <div className="modal-actions">
-       <button
-        type="button"
-        className="outline-btn"
-        onClick={()=>setModal(false)}
-       >
-        Annuler
-       </button>
-       <button className="primary" type="submit">
-        Enregistrer
-       </button>
-      </div>
-     </form>
-    </div>
-   </div>
-  }
- </>;
+                  
+{key==='specialty' && cfg.endpoint==='/teachers'?
+  <select
+    value={form.specialty??''}
+    onChange={e=>setForm({...form,specialty:e.target.value})}
+    required
+  >
+    <option value="">Choisir une matière</option>
+    {subjects.map(s=>{
+      const name=s.name??s.subjectName??s.title;
+      return name?<option key={s.id??name} value={name}>{name}</option>:null;
+    })}
+  </select>
+
+
+:
+key==='classId' && (cfg.endpoint==='/students'||cfg.endpoint==='/timetable')?
+  <select value={form.classId??''} onChange={e=>setForm({...form,classId:e.target.value})} required={cfg.endpoint==='/timetable'}>
+    <option value="">Choisir une classe</option>
+    {classes.map(c=><option key={c.id} value={c.id}>{c.name}{c.section?' - '+c.section:''}</option>)}
+  </select>
+:
+key==='teacherId' && cfg.endpoint==='/timetable'?
+  <select value={form.teacherId??''} onChange={e=>setForm({...form,teacherId:e.target.value})} required>
+    <option value="">Choisir un enseignant</option>
+    {teachers.map(t=><option key={t.id} value={t.id}>{t.fullName??t.name}</option>)}
+  </select>
+:
+key==='roomId' && cfg.endpoint==='/timetable'?
+  <select value={form.roomId??''} onChange={e=>setForm({...form,roomId:e.target.value})}>
+    <option value="">Choisir une salle</option>
+    {rooms.map(r=><option key={r.id} value={r.id}>{r.name??r.roomName??r.number??`Salle ${r.id}`}</option>)}
+  </select>
+:
+key==='subjectName' && cfg.endpoint==='/timetable'?
+  <select value={form.subjectName??''} onChange={e=>setForm({...form,subjectName:e.target.value})} required>
+    <option value="">Choisir une matière</option>
+    {subjects.map(s=>{
+      const name=s.name??s.subjectName??s.title;
+      return name?<option key={s.id??name} value={name}>{name}</option>:null;
+    })}
+  </select>
+:
+key==='dayOfWeek' && cfg.endpoint==='/timetable'?
+  <select value={form.dayOfWeek??''} onChange={e=>setForm({...form,dayOfWeek:e.target.value})} required>
+    <option value="">Choisir un jour</option>
+    {['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'].map((day,i)=><option key={i} value={i}>{day}</option>)}
+  </select>
+:
+key==='academicYear' && (cfg.endpoint==='/classes'||cfg.endpoint==='/timetable')?
+  <select value={form.academicYear??''} onChange={e=>setForm({...form,academicYear:e.target.value})} required>
+    <option value="">Choisir l'année scolaire</option>
+    {Array.from({length:8},(_,i)=>{
+      const year=2020+i;
+      const value=`${year}-${year+1}`;
+      return <option key={value} value={value}>{value}</option>;
+    })}
+  </select>
+:
+  <input
+    value={form[key]??''}
+    onChange={e=>setForm({...form,[key]:e.target.value})}
+    type={
+      key==='email'?'email':
+      key==='password'?'password':
+      key==='startTime'||key==='endTime'?'time':
+      key==='admissionYear'?'date':
+      key.toLowerCase().includes('date')?'date':
+      'text'
+    }
+    min={
+      key==='hireDate'?'2000-01-01':
+      key==='admissionYear'?'2020-01-01':
+      undefined
+    }
+    max={
+      key==='hireDate'||key==='admissionYear'?todayLocal:undefined
+    }
+    required={
+      ['name','firstName','lastName','title','amount','level','academicYear','subjectName','admissionYear','startTime','endTime'].includes(key) ||
+      (key==='password'&&!editing)
+    }
+  />
 }
+                </label>
+              )}
+            </div>
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="outline-btn"
+                onClick={()=>setModal(false)}
+              >
+                Annuler
+              </button>
+              <button className="primary" type="submit">
+                Enregistrer
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+  </>;
+}
+
 
 
 function Schools(){

@@ -94,15 +94,69 @@ const resources={
  subjects:{table:'subjects',roles:['DIRECTOR','TEACHER'],cols:{name:'name',coefficient:'coefficient',level:'level',academicYear:'academic_year'},select:'id,name,coefficient,level,academic_year AS "academicYear",created_at AS "createdAt"'},
  grades:{table:'grades',roles:['DIRECTOR','TEACHER'],cols:{studentId:'student_id',subjectId:'subject_id',assessment:'assessment',score:'score',maxScore:'max_score',term:'term',academicYear:'academic_year'},select:'id,student_id AS "studentId",subject_id AS "subjectId",assessment,score,max_score AS "maxScore",term,academic_year AS "academicYear",created_at AS "createdAt"'},
  attendance:{table:'attendance',roles:['DIRECTOR','TEACHER'],cols:{studentId:'student_id',date:'date',status:'status',justification:'justification'},select:'id,student_id AS "studentId",date,status,justification,created_at AS "createdAt"'},
- teachers:{table:'teachers',roles:['DIRECTOR'],cols:{specialty:'specialty',hireDate:'hire_date'},select:'t.id,t.specialty,t.hire_date AS "hireDate",u.full_name AS "fullName",u.email',join:' JOIN users u ON u.id=t.user_id'},
+ teachers:{
+  table:'teachers',
+  roles:['DIRECTOR'],
+  cols:{specialty:'specialty',hireDate:'hire_date'},
+  select:`t.id,t.specialty,t.hire_date AS "hireDate",
+    u.full_name AS "fullName",u.email,
+    COALESCE(
+      (SELECT ARRAY_AGG(ts.subject_id)
+       FROM teacher_subjects ts
+       WHERE ts.teacher_id=t.id AND ts.school_id=t.school_id),
+      ARRAY[]::text[]
+    ) AS "subjectIds"`,
+  join:' JOIN users u ON u.id=t.user_id'
+},
  rooms:{table:'rooms',roles:['DIRECTOR'],cols:{name:'name',capacity:'capacity',isAvailable:'is_available'},select:'id,name,capacity,is_available AS "isAvailable",created_at AS "createdAt"'},
  payments:{table:'payments',roles:['DIRECTOR','ACCOUNTANT'],cols:{studentId:'student_id',amount:'amount',method:'method',status:'status',reference:'reference',academicYear:'academic_year'},select:'id,student_id AS "studentId",amount,method,status,reference,academic_year AS "academicYear",paid_at AS "paidAt",created_at AS "createdAt"'},
  homework:{table:'homework',roles:['DIRECTOR','TEACHER'],cols:{title:'title',description:'description',classId:'class_id',subjectId:'subject_id',dueDate:'due_date',attachmentUrl:'attachment_url'},select:'id,title,description,class_id AS "classId",subject_id AS "subjectId",due_date AS "dueDate",attachment_url AS "attachmentUrl",created_at AS "createdAt"'},
  announcements:{table:'announcements',roles:['DIRECTOR'],cols:{title:'title',body:'body',audience:'audience'},select:'id,title,body,audience,published_at AS "publishedAt"'},
- timetable:{table:'timetable',roles:['DIRECTOR','TEACHER'],cols:{classId:'class_id',teacherId:'teacher_id',roomId:'room_id',subjectName:'subject_name',dayOfWeek:'day_of_week',startTime:'start_time',endTime:'end_time',academicYear:'academic_year'},select:'id,class_id AS "classId",teacher_id AS "teacherId",room_id AS "roomId",subject_name AS "subjectName",day_of_week AS "dayOfWeek",start_time AS "startTime",end_time AS "endTime",academic_year AS "academicYear'}
+ timetable:{
+  table:'timetable',
+  roles:['DIRECTOR','TEACHER'],
+  cols:{
+    classId:'class_id',
+    teacherId:'teacher_id',
+    roomId:'room_id',
+    subjectName:'subject_name',
+    dayOfWeek:'day_of_week',
+    startTime:'start_time',
+    endTime:'end_time',
+    academicYear:'academic_year'
+  },
+  select:`id,
+    class_id AS "classId",
+    teacher_id AS "teacherId",
+    room_id AS "roomId",
+    subject_name AS "subjectName",
+    day_of_week AS "dayOfWeek",
+    start_time AS "startTime",
+    end_time AS "endTime",
+    academic_year AS "academicYear"`
+}
 };
 for(const [key,cfg] of Object.entries(resources)){
- app.get(`/api/${key}`,auth,async(req,res)=>{if(req.user.role!=='SAAS_ADMIN'&&!cfg.roles.includes(req.user.role))return res.status(403).json({message:'Accès non autorisé.'});const school=req.user.role==='SAAS_ADMIN'?'':`WHERE ${cfg.table}.school_id=$1`;const sql=cfg.join?`SELECT ${cfg.select} FROM ${cfg.table} t${cfg.join}${req.user.role==='SAAS_ADMIN'?'':' WHERE t.school_id=$1'} ORDER BY t.created_at DESC`:`SELECT ${cfg.select} FROM ${cfg.table} ${school} ORDER BY created_at DESC`;const q=await run(sql,req.user.role==='SAAS_ADMIN'?[]:[req.user.schoolId]);res.json(q.rows);});
+ app.get(`/api/${key}`,auth,async(req,res)=>{
+  if(req.user.role!=='SAAS_ADMIN'&&!cfg.roles.includes(req.user.role))
+    return res.status(403).json({message:'Accès non autorisé.'});
+
+  const school=req.user.role==='SAAS_ADMIN'?'':`WHERE ${cfg.table}.school_id=$1`;
+
+  const sql=cfg.join
+    ? `SELECT ${cfg.select} FROM ${cfg.table} t${cfg.join}${req.user.role==='SAAS_ADMIN'?'':' WHERE t.school_id=$1'} ORDER BY t.created_at DESC`
+    : `SELECT ${cfg.select} FROM ${cfg.table} ${school} ORDER BY created_at DESC`;
+
+  let q;
+  try {
+    q=await run(sql,req.user.role==='SAAS_ADMIN'?[]:[req.user.schoolId]);
+  } catch(err) {
+    console.error(`ERROR in GET /api/${key}:`,err.message);
+    return res.status(500).json({message:'Erreur lors du chargement des données.'});
+  }
+
+  res.json(q.rows);
+});
  app.post(`/api/${key}`,auth,async(req,res)=>{if(!cfg.roles.includes(req.user.role))return res.status(403).json({message:'Accès non autorisé.'});try{
  if(key==='students'){
   if(!isValidEnrollmentDate(req.body.admissionYear)){
@@ -112,25 +166,60 @@ for(const [key,cfg] of Object.entries(resources)){
   }
  }
 
- if(key==='teachers'){const p = z.object({
-  fullName: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(8),
-  specialty: z.string().optional(),
-  hireDate: z.string().optional().refine(
-    v => !v || isValidHireDate(v),
-    { message: hireDateError }
-  )
-}).parse(req.body);;const client=await pool.connect();try{await client.query('BEGIN');const userId=uid(),teacherId=uid();await client.query('INSERT INTO users(id,school_id,full_name,email,password_hash,role) VALUES($1,$2,$3,$4,$5,$6)',[userId,req.user.schoolId,p.fullName,p.email,await bcrypt.hash(p.password,12),'TEACHER']);const q=await client.query('INSERT INTO teachers(id,school_id,user_id,specialty,hire_date) VALUES($1,$2,$3,$4,$5) RETURNING id,specialty,hire_date AS "hireDate"',[teacherId,req.user.schoolId,userId,p.specialty||null,p.hireDate||null]);await client.query('COMMIT');await audit(req.user,'CREATE',key,teacherId);return res.status(201).json({...q.rows[0],fullName:p.fullName,email:p.email});}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}}
- const pairs=Object.entries(cfg.cols).filter(([k])=>req.body[k]!==undefined);const cols=['id','school_id',...pairs.map(([,c])=>c)];const vals=[uid(),req.user.schoolId,...pairs.map(([k])=>req.body[k])];const marks=vals.map((_,i)=>`$${i+1}`);const q=await run(`INSERT INTO ${cfg.table}(${cols.join(',')}) VALUES(${marks.join(',')}) RETURNING ${cfg.select}` ,vals);await audit(req.user,'CREATE',key,q.rows[0].id);res.status(201).json(q.rows[0]);}catch(e){res.status(400).json({message:'Création impossible. Vérifiez les champs obligatoires et les références.',detail:process.env.NODE_ENV==='development'?e.message:undefined});}});
- app.patch(`/api/${key}/:id`,auth,async(req,res)=>{if(!cfg.roles.includes(req.user.role))return res.status(403).json({message:'Accès non autorisé.'});try{
- if(key==='students' && req.body.admissionYear!==undefined){
-  if(!isValidEnrollmentDate(req.body.admissionYear)){
-   return res.status(400).json({
-    message: enrollmentDateError
-   });
+ if(key==='teachers'){
+  const p = z.object({
+    fullName: z.string().min(2),
+    email: z.string().email(),
+    password: z.string().min(8),
+    specialty: z.string().optional(),
+    subjectIds: z.array(z.string()).optional().default([]),
+    hireDate: z.string().optional().refine(
+      v => !v || isValidHireDate(v),
+      { message: hireDateError }
+    )
+  }).parse(req.body);
+
+  const client=await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const userId=uid(), teacherId=uid();
+
+    await client.query(
+      'INSERT INTO users(id,school_id,full_name,email,password_hash,role) VALUES($1,$2,$3,$4,$5,$6)',
+      [userId,req.user.schoolId,p.fullName,p.email,await bcrypt.hash(p.password,12),'TEACHER']
+    );
+
+    const q=await client.query(
+      'INSERT INTO teachers(id,school_id,user_id,specialty,hire_date) VALUES($1,$2,$3,$4,$5) RETURNING id,specialty,hire_date AS "hireDate"',
+      [teacherId,req.user.schoolId,userId,p.specialty||null,p.hireDate||null]
+    );
+
+    for (const subjectId of p.subjectIds) {
+      await client.query(
+        'INSERT INTO teacher_subjects(id,school_id,teacher_id,subject_id) VALUES($1,$2,$3,$4)',
+        [uid(),req.user.schoolId,teacherId,subjectId]
+      );
+    }
+
+    await client.query('COMMIT');
+    await audit(req.user,'CREATE',key,teacherId);
+
+    return res.status(201).json({
+      ...q.rows[0],
+      fullName:p.fullName,
+      email:p.email,
+      subjectIds:p.subjectIds
+    });
+
+  } catch(e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
   }
- }
+}
 
  const pairs=Object.entries(cfg.cols).filter(([k])=>req.body[k]!==undefined);if(!pairs.length)return res.status(400).json({message:'Aucune modification fournie.'});const vals=pairs.map(([k])=>req.body[k]);const set=pairs.map(([,c],i)=>`${c}=$${i+1}`).join(',');vals.push(req.params.id,req.user.schoolId);const q=await run(`UPDATE ${cfg.table} SET ${set} WHERE id=$${vals.length-1} AND school_id=$${vals.length} RETURNING id`,vals);if(!q.rowCount)return res.status(404).json({message:'Élément introuvable.'});await audit(req.user,'UPDATE',key,req.params.id,req.body);res.json({id:req.params.id,...req.body});}catch(e){res.status(400).json({message:'Modification impossible : vérifiez les données liées.'});}});
  app.delete(`/api/${key}/:id`,auth,async(req,res)=>{if(!cfg.roles.includes(req.user.role))return res.status(403).json({message:'Accès non autorisé.'});try{const q=await run(`DELETE FROM ${cfg.table} WHERE id=$1 AND school_id=$2 RETURNING id`,[req.params.id,req.user.schoolId]);if(!q.rowCount)return res.status(404).json({message:'Élément introuvable.'});await audit(req.user,'DELETE',key,req.params.id);res.json({message:'Élément supprimé.'});}catch{res.status(409).json({message:'Suppression impossible : cet élément est utilisé par d’autres données.'});}});
