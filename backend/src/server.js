@@ -221,8 +221,72 @@ for(const [key,cfg] of Object.entries(resources)){
   }
 }
 
- const pairs=Object.entries(cfg.cols).filter(([k])=>req.body[k]!==undefined);if(!pairs.length)return res.status(400).json({message:'Aucune modification fournie.'});const vals=pairs.map(([k])=>req.body[k]);const set=pairs.map(([,c],i)=>`${c}=$${i+1}`).join(',');vals.push(req.params.id,req.user.schoolId);const q=await run(`UPDATE ${cfg.table} SET ${set} WHERE id=$${vals.length-1} AND school_id=$${vals.length} RETURNING id`,vals);if(!q.rowCount)return res.status(404).json({message:'Élément introuvable.'});await audit(req.user,'UPDATE',key,req.params.id,req.body);res.json({id:req.params.id,...req.body});}catch(e){res.status(400).json({message:'Modification impossible : vérifiez les données liées.'});}});
- app.delete(`/api/${key}/:id`,auth,async(req,res)=>{if(!cfg.roles.includes(req.user.role))return res.status(403).json({message:'Accès non autorisé.'});try{const q=await run(`DELETE FROM ${cfg.table} WHERE id=$1 AND school_id=$2 RETURNING id`,[req.params.id,req.user.schoolId]);if(!q.rowCount)return res.status(404).json({message:'Élément introuvable.'});await audit(req.user,'DELETE',key,req.params.id);res.json({message:'Élément supprimé.'});}catch{res.status(409).json({message:'Suppression impossible : cet élément est utilisé par d’autres données.'});}});
+  const pairs=Object.entries(cfg.cols).filter(([k])=>req.body[k]!==undefined);
+
+ if(!pairs.length){
+   return res.status(400).json({message:'Aucune donnée fournie.'});
+ }
+
+ const id=uid();
+ const columns=pairs.map(([,column])=>column);
+ const values=pairs.map(([field])=>req.body[field]);
+
+ const placeholders=values.map((_,i)=>`$${i+3}`);
+
+ const q=await run(
+   `INSERT INTO ${cfg.table}
+    (id,school_id,${columns.join(',')})
+    VALUES ($1,$2,${placeholders.join(',')})
+    RETURNING id`,
+   [id,req.user.schoolId,...values]
+ );
+
+ await audit(req.user,'CREATE',key,id,req.body);
+
+ return res.status(201).json({id,...req.body});
+
+}catch(e){
+ console.error(e);
+ res.status(400).json({message:'Création impossible : vérifiez les données saisies.'});
+}});
+  app.patch(`/api/${key}/:id`,auth,async(req,res)=>{
+   if(!cfg.roles.includes(req.user.role)){
+     return res.status(403).json({message:'Accès non autorisé.'});
+   }
+
+   try{
+     const pairs=Object.entries(cfg.cols).filter(([k])=>req.body[k]!==undefined);
+
+     if(!pairs.length){
+       return res.status(400).json({message:'Aucune modification fournie.'});
+     }
+
+     const vals=pairs.map(([k])=>req.body[k]);
+     const set=pairs.map(([,c],i)=>`${c}=$${i+1}`).join(',');
+
+     vals.push(req.params.id,req.user.schoolId);
+
+     const q=await run(
+       `UPDATE ${cfg.table}
+        SET ${set}
+        WHERE id=$${vals.length-1} AND school_id=$${vals.length}
+        RETURNING id`,
+       vals
+     );
+
+     if(!q.rowCount){
+       return res.status(404).json({message:'Élément introuvable.'});
+     }
+
+     await audit(req.user,'UPDATE',key,req.params.id,req.body);
+
+     res.json({id:req.params.id,...req.body});
+
+   }catch(e){
+     console.error(e);
+     res.status(400).json({message:'Modification impossible : vérifiez les données liées.'});
+   }
+ }); app.delete(`/api/${key}/:id`,auth,async(req,res)=>{if(!cfg.roles.includes(req.user.role))return res.status(403).json({message:'Accès non autorisé.'});try{const q=await run(`DELETE FROM ${cfg.table} WHERE id=$1 AND school_id=$2 RETURNING id`,[req.params.id,req.user.schoolId]);if(!q.rowCount)return res.status(404).json({message:'Élément introuvable.'});await audit(req.user,'DELETE',key,req.params.id);res.json({message:'Élément supprimé.'});}catch{res.status(409).json({message:'Suppression impossible : cet élément est utilisé par d’autres données.'});}});
 }
 app.get('/api/dashboard',auth,async(req,res)=>{if(req.user.role==='SAAS_ADMIN'){const [s,u]=await Promise.all([run('SELECT COUNT(*)::int n FROM schools'),run('SELECT COUNT(*)::int n FROM users')]);return res.json({scope:'saas',kpis:[{label:'Établissements',value:s.rows[0].n},{label:'Utilisateurs',value:u.rows[0].n}],series:[]});}const sid=req.user.schoolId;const [st,te,cl,pm,ab,gr,un]=await Promise.all([run('SELECT COUNT(*)::int n FROM students WHERE school_id=$1',[sid]),run('SELECT COUNT(*)::int n FROM teachers WHERE school_id=$1',[sid]),run('SELECT COUNT(*)::int n FROM classes WHERE school_id=$1',[sid]),run('SELECT COALESCE(SUM(amount),0)::numeric total FROM payments WHERE school_id=$1',[sid]),run("SELECT COUNT(*)::int n FROM attendance WHERE school_id=$1 AND status='ABSENT'",[sid]),run('SELECT ROUND(AVG((g.score/g.max_score)*20),1) avg FROM grades g WHERE g.school_id=$1',[sid]),run('SELECT COUNT(*)::int n FROM messages WHERE school_id=$1 AND recipient_id=$2 AND read_at IS NULL',[sid,req.user.id])]);const money=Number(pm.rows[0].total);res.json({scope:'school',kpis:[{label:'Élèves inscrits',value:st.rows[0].n,icon:'users',tone:'blue'},{label:'Enseignants',value:te.rows[0].n,icon:'graduation-cap',tone:'violet'},{label:'Classes',value:cl.rows[0].n,icon:'school',tone:'cyan'},{label:'Recettes enregistrées',value:`${money.toLocaleString('fr-FR')} TND`,icon:'wallet',tone:'green'},{label:'Absences cumulées',value:ab.rows[0].n,icon:'calendar-x',tone:'orange'},{label:'Moyenne générale',value:gr.rows[0].avg??'—',icon:'chart',tone:'blue'},{label:'Messages non lus',value:un.rows[0].n,icon:'mail',tone:'violet'}],series:[]});});
 app.get('/api/messages',auth,async(req,res)=>{const q=await run(`SELECT id,sender_id AS "senderId",recipient_id AS "recipientId",subject,body,sent_at AS "sentAt",read_at AS "readAt" FROM messages WHERE school_id=$1 AND (sender_id=$2 OR recipient_id=$2) ORDER BY sent_at DESC`,[req.user.schoolId,req.user.id]);res.json(q.rows);});
